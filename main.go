@@ -185,7 +185,7 @@ func generateFeed() (*feeds.Feed, error) {
 }
 
 const csp = "default-src 'none'; " +
-	"script-src 'self' $NONCE https://cdn.tailwindcss.com https://unpkg.com; " +
+	"script-src 'self' $NONCE https://cdn.tailwindcss.com https://unpkg.com/web-vitals@4; " +
 	"style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
 	"img-src 'self'; " +
 	"connect-src https://reportd.natwelch.com; " +
