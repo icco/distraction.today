@@ -52,6 +52,7 @@ var (
 )
 
 type TemplateData struct {
+	Nonce          string
 	Quote          *static.Quote
 	ContributorURL string
 	Year           int
@@ -183,16 +184,28 @@ func generateFeed() (*feeds.Feed, error) {
 	return feed, nil
 }
 
+const csp = "default-src 'none'; " +
+	"script-src 'self' $NONCE https://cdn.tailwindcss.com https://unpkg.com; " +
+	"style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
+	"img-src 'self'; " +
+	"connect-src https://reportd.natwelch.com; " +
+	"base-uri 'none'; " +
+	"form-action 'none'; " +
+	"frame-ancestors 'none'; " +
+	"report-uri https://reportd.natwelch.com/report/distraction; " +
+	"report-to default"
+
 // newRouter builds the HTTP routes and middleware.
 func newRouter(registry *prometheus.Registry) chi.Router {
 	secureMiddleware := secure.New(secure.Options{
-		SSLRedirect:        false,
-		SSLProxyHeaders:    map[string]string{"X-Forwarded-Proto": "https"},
-		FrameDeny:          true,
-		ContentTypeNosniff: true,
-		BrowserXssFilter:   true,
-		ReferrerPolicy:     "no-referrer",
-		FeaturePolicy:      "geolocation 'none'; midi 'none'; sync-xhr 'none'; microphone 'none'; camera 'none'; magnetometer 'none'; gyroscope 'none'; fullscreen 'none'; payment 'none'; usb 'none'",
+		SSLRedirect:           false,
+		SSLProxyHeaders:       map[string]string{"X-Forwarded-Proto": "https"},
+		FrameDeny:             true,
+		ContentTypeNosniff:    true,
+		BrowserXssFilter:      true,
+		ReferrerPolicy:        "no-referrer",
+		FeaturePolicy:         "geolocation 'none'; midi 'none'; sync-xhr 'none'; microphone 'none'; camera 'none'; magnetometer 'none'; gyroscope 'none'; fullscreen 'none'; payment 'none'; usb 'none'",
+		ContentSecurityPolicy: csp,
 	})
 
 	r := chi.NewRouter()
@@ -245,6 +258,7 @@ func newRouter(registry *prometheus.Registry) chi.Router {
 	r.Get("/about", func(w http.ResponseWriter, r *http.Request) {
 		l := logging.FromContext(r.Context())
 		data := TemplateData{
+			Nonce: secure.CSPNonce(r.Context()),
 			Year:  time.Now().Year(),
 			Title: "distraction.today | about",
 		}
@@ -271,6 +285,7 @@ func newRouter(registry *prometheus.Registry) chi.Router {
 		if err != nil {
 			l.Debugw("no quote for date, rendering 404", "date", date, zap.Error(err))
 			data := TemplateData{
+				Nonce: secure.CSPNonce(r.Context()),
 				Year:  time.Now().Year(),
 				Title: "distraction.today | 404",
 			}
@@ -281,6 +296,7 @@ func newRouter(registry *prometheus.Registry) chi.Router {
 		}
 
 		data := TemplateData{
+			Nonce:          secure.CSPNonce(r.Context()),
 			Quote:          q,
 			ContributorURL: static.GetContribURL(q.Contributor),
 			Year:           time.Now().Year(),
