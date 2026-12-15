@@ -1,8 +1,10 @@
 package main
 
 import (
+	"html"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -60,5 +62,42 @@ func TestGenerateFeed(t *testing.T) {
 	}
 	if len(feed.Items) != 3 {
 		t.Errorf("generateFeed() items = %d, want 3", len(feed.Items))
+	}
+}
+
+func TestContentSecurityPolicy(t *testing.T) {
+	r := newRouter(prometheus.NewRegistry())
+
+	for _, path := range []string{"/2024-12-12", "/about", "/1999-01-01"} {
+		t.Run(path, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "https://distraction.today"+path, nil))
+
+			got := rec.Header().Get("Content-Security-Policy")
+			m := regexp.MustCompile(`'nonce-([^']+)'`).FindStringSubmatch(got)
+			if m == nil {
+				t.Fatalf("GET %s CSP has no nonce: %q", path, got)
+			}
+			want := "default-src 'none'; " +
+				"script-src 'self' " + m[0] + " https://cdn.tailwindcss.com https://unpkg.com/web-vitals@4; " +
+				"style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
+				"img-src 'self'; " +
+				"connect-src https://reportd.natwelch.com; " +
+				"base-uri 'none'; " +
+				"form-action 'none'; " +
+				"frame-ancestors 'none'; " +
+				"report-uri https://reportd.natwelch.com/report/distraction; " +
+				"report-to default"
+			if got != want {
+				t.Errorf("GET %s CSP = %q, want %q", path, got, want)
+			}
+			attr := regexp.MustCompile(`<script type="module" nonce="([^"]+)">`).FindStringSubmatch(rec.Body.String())
+			if attr == nil || html.UnescapeString(attr[1]) != m[1] {
+				t.Errorf("GET %s inline script nonce = %v, want %q", path, attr, m[1])
+			}
+			if hsts := rec.Header().Get("Strict-Transport-Security"); hsts != "" {
+				t.Errorf("GET %s Strict-Transport-Security = %q, want none", path, hsts)
+			}
+		})
 	}
 }
