@@ -78,7 +78,17 @@ func TestContentSecurityPolicy(t *testing.T) {
 			if m == nil {
 				t.Fatalf("GET %s CSP has no nonce: %q", path, got)
 			}
-			if want := strings.ReplaceAll(csp, "$NONCE", m[0]); got != want {
+			want := "default-src 'none'; " +
+				"script-src 'self' " + m[0] + " https://cdn.tailwindcss.com https://unpkg.com/web-vitals@4; " +
+				"style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
+				"img-src 'self'; " +
+				"connect-src https://reportd.natwelch.com; " +
+				"base-uri 'none'; " +
+				"form-action 'none'; " +
+				"frame-ancestors 'none'; " +
+				"report-uri https://reportd.natwelch.com/report/distraction; " +
+				"report-to default"
+			if got != want {
 				t.Errorf("GET %s CSP = %q, want %q", path, got, want)
 			}
 			attr := regexp.MustCompile(`<script type="module" nonce="([^"]+)">`).FindStringSubmatch(rec.Body.String())
