@@ -6,7 +6,7 @@ require (
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-chi/cors v1.2.2
 	github.com/gorilla/feeds v1.2.0
-	github.com/kaugesaar/lucide-go v0.48.0
+	github.com/kaugesaar/lucide-go v0.49.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/unrolled/render v1.8.1
 	github.com/unrolled/secure v1.18.0
